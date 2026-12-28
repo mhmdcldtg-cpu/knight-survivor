@@ -1,0 +1,4 @@
+*.bak
+.deploy.env
+*.sh
+patch_*.py
