@@ -272,9 +272,8 @@ function moveEnemy(e){
     let roleBias=dist+(att?-2:0);
     if(e.t==='r'){
       e.cd=(e.cd||0)+1;
-      const nearPenalty=dist<2?6:0;
-      const lineKeep=(x===e.x||y===e.y)?-1.2:0;
-      roleBias=Math.abs(dist-3.5)*1.4+nearPenalty+lineKeep-(e.cd%2===0&&att?2.5:0);
+      if(e.cd%3===0)roleBias+=2.5;
+      roleBias+=Math.abs(dist-3)*0.6-(att?0.6:0);
     }
     const s=roleBias+Math.random()*2.2;
     if(s<bs){bs=s;bestC=[x,y]}
