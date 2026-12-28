@@ -169,7 +169,7 @@ const UPS=[
   {n:'Двойной ход',d:'Каждый 4-й ход (чаще с уровнем) — бесплатный',i:'⚡',f:()=>G.dbl++,max:2},
   {n:'Щит',d:'Блокирует 1 удар',i:'🛡',f:()=>G.shield++},
   {n:'Стать Ферзём',d:'Следующие 3 хода ходишь как ферзь',i:'♛',f:()=>G.queen+=3},
-  {n:'Взрыв при приземлении',d:'Уничтожает врагов рядом (радиус растёт)',i:'💥',f:()=>G.expl++,max:2},
+  {n:'Взрыв при приземлении',d:'Раз в 3 хода бьёт крестом (на ур.2 — 3×3)',i:'💥',f:()=>G.expl++,max:2},
   {n:'Дополнительная жизнь',d:'+1 макс. HP и +1 HP',i:'❤',f:()=>{G.maxhp++;G.hp++}},
   {n:'Лечение',d:'Восстановить 2 HP',i:'✚',f:()=>G.hp=Math.min(G.maxhp,G.hp+2)},
   {n:'Королевская мощь',d:'+2 хода ферзя и щит',i:'👑',f:()=>{G.queen+=2;G.shield++}}
@@ -197,11 +197,15 @@ function doMove(x,y){
   const target=enemyAt(x,y);
   if(target){kill(target);kills++}
   SFX.move();
-  if(G.expl>0){
-    const r=G.expl;let boom=false;
-    for(const e of enemies.slice())if(Math.max(Math.abs(e.x-x),Math.abs(e.y-y))<=r){kill(e);kills++;boom=true}
-    if(boom){SFX.boom();shake=Math.max(shake,10)}
-    burst(x,y,'#ffd54a',14);
+  if(G.expl>0&&G.moves%3===0){
+    let boom=false;
+    for(const e of enemies.slice()){
+      const dx=Math.abs(e.x-x),dy=Math.abs(e.y-y);
+      const hit=(G.expl===1)?((dx+dy===1)):(Math.max(dx,dy)<=1&&(dx+dy>0));
+      if(hit){kill(e);kills++;boom=true}
+    }
+    if(boom){SFX.boom();shake=Math.max(shake,8)}
+    burst(x,y,'#ffd54a',10);
   }
   if(G.queen>0)G.queen--;
   if(kills===0)G.combo=0;
