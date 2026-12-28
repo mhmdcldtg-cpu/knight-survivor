@@ -265,8 +265,14 @@ function moveEnemy(e){
     const att=attackCells(e).some(([ax,ay])=>ax===p.x&&ay===p.y);
     e.x=old[0];e.y=old[1];
     const dist=Math.max(Math.abs(x-p.x),Math.abs(y-p.y));
-    const roleBias=(e.t==='r')?Math.abs(dist-2.5)*0.9-(att?1.1:0):dist+(att?-2:0);
-    const s=roleBias+Math.random()*1.6;
+    let roleBias=dist+(att?-2:0);
+    if(e.t==='r'){
+      e.cd=(e.cd||0)+1;
+      const nearPenalty=dist<2?6:0;
+      const lineKeep=(x===e.x||y===e.y)?-1.2:0;
+      roleBias=Math.abs(dist-3.5)*1.4+nearPenalty+lineKeep-(e.cd%2===0&&att?2.5:0);
+    }
+    const s=roleBias+Math.random()*2.2;
     if(s<bs){bs=s;bestC=[x,y]}
   }
   e.x=bestC[0];e.y=bestC[1];
