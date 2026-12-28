@@ -58,6 +58,7 @@ h2{margin:0 0 10px;font-size:24px;color:#ff4d7d;text-shadow:0 0 14px #ff4d7daa}
 (()=>{
 'use strict';
 const N=8;
+let wMoves=0;
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 const ov=$('ov'),card=$('card');
@@ -143,7 +144,7 @@ function legalMoves(){
 }
 
 /* ---------- waves ---------- */
-function spawnWave(){
+function spawnWave(){wMoves=0;
   const w=G.wave,count=Math.min(2+w,8),types=['p'];
   if(w>=2)types.push('r');if(w>=3)types.push('b');if(w>=5)types.push('q');
   let qLeft=Math.floor(w/5)+1;
@@ -227,12 +228,12 @@ function kill(e){
   SFX.hit(G.combo);
   shake=Math.max(shake,G.combo>=3?9:4);
 }
-function enemyTurn(){
+function enemyTurn(){wMoves++;if(wMoves>=18&&wMoves%3===0&&enemies.length<=3){const pl=G.p;for(const e of enemies){if(KN.some(([a,b])=>e.x===pl.x+a&&e.y===pl.y+b))continue;const cs=KN.map(([a,b])=>[pl.x+a,pl.y+b]).filter(([x,y])=>inB(x,y)&&!enemyAt(x,y)).sort(()=>Math.random()-.5);for(const[x,y]of cs){const ox=e.x,oy=e.y;e.x=x;e.y=y;const bad=attackCells(e).some(([ax,ay])=>ax===pl.x&&ay===pl.y);if(!bad){e.stay=1;float(x,y,'ОШИБКА','#ffd54a',1);break}e.x=ox;e.y=oy}}}
   const p=G.p;let hits=0;
   for(const e of enemies.slice()){
     if(!enemies.includes(e))continue;
     if(attackCells(e).some(([x,y])=>x===p.x&&y===p.y)){
-      hits++;e.hitAnim=1;
+      hits++;e.hitAnim=1;if(e.t==='r')e.stay=1;
       if(G.shield>0){G.shield--;SFX.shield();float(p.x,p.y,'БЛОК','#80d8ff',1);burst(p.x,p.y,'#80d8ff',12)}
       else{G.hp--;SFX.hurt();shake=16;flash=1;float(p.x,p.y,'-1 HP','#ff4d7d',1);burst(p.x,p.y,'#ff4d7d',20)}
     }else moveEnemy(e);
@@ -243,7 +244,7 @@ function enemyTurn(){
     G.busy=false;updateHUD();
   },320);
 }
-function moveEnemy(e){
+function moveEnemy(e){if(e.stay){e.stay=0;return}
   const p=G.p;
   const free=(x,y)=>inB(x,y)&&!enemyAt(x,y)&&!(p.x===x&&p.y===y);
   const cand=[];
