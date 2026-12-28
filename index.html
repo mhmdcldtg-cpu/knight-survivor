@@ -144,7 +144,7 @@ function legalMoves(){
 
 /* ---------- waves ---------- */
 function spawnWave(){
-  const w=G.wave;G.wMoves=0;count=Math.min(2+w,8),types=['p'];
+  const w=G.wave,count=Math.min(2+w,8),types=['p'];
   if(w>=2)types.push('r');if(w>=3)types.push('b');if(w>=5)types.push('q');
   let qLeft=Math.floor(w/5)+1;
   for(let i=0;i<count;i++){
@@ -192,7 +192,7 @@ function doMove(x,y){
   if(G.busy||G.over||G.paused)return;
   const m=legalMoves().find(v=>v.x===x&&v.y===y);if(!m)return;
   G.busy=true;
-  const p=G.p;p.x=x;p.y=y;G.moves++;G.wMoves=(G.wMoves||0)+1;
+  const p=G.p;p.x=x;p.y=y;G.moves++;
   let kills=0;
   const target=enemyAt(x,y);
   if(target){kill(target);kills++}
@@ -272,13 +272,8 @@ function moveEnemy(e){
     let roleBias=dist+(att?-2:0);
     if(e.t==='r'){
       e.cd=(e.cd||0)+1;
-      const rush=(G.wMoves||0)>10;
-      if(rush){
-        roleBias=dist*0.5-(att?3.5:0);
-      }else{
-        if(e.cd%3===0)roleBias+=2.5;
-        roleBias+=Math.abs(dist-3)*0.6-(att?0.6:0);
-      }
+      if(e.cd%3===0)roleBias+=2.5;
+      roleBias+=Math.abs(dist-3)*0.6-(att?0.6:0);
     }
     const s=roleBias+Math.random()*2.2;
     if(s<bs){bs=s;bestC=[x,y]}
