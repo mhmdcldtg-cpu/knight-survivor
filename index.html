@@ -452,6 +452,160 @@ card.innerHTML='<h1>♞ Knight Survivor</h1><div class="sub">Шахматный 
 ov.classList.add('on');
 $('go').onclick=()=>{initAudio();newGame();resize()};
 requestAnimationFrame(frame);
+try{
+const LKEY='knightSurvivorLevels';
+let PR={max:1,stars:{}};
+try{const t=JSON.parse(localStorage.getItem(LKEY)||'null');if(t&&t.max)PR=t}catch(e){}
+function savePR(){try{localStorage.setItem(LKEY,JSON.stringify(PR))}catch(e){}}
+let MODE='endless',LV=null;
+function lvWaves(n){return n%10===0?5:(n<5?2:(n<15?3:4))}
+function lvDiff(n,i){return 1+Math.floor((n-1)/2)+(i-1)}
+function pageOf(n){return Math.floor((n-1)/25)}
+function addBtn(t,fn,alt){
+  const b=document.createElement('button');
+  b.className='btn'+(alt?' alt':'');b.textContent=t;
+  b.onclick=()=>{initAudio();fn()};
+  card.appendChild(b);return b;
+}
+function spawnExtra(k){
+  const ts=['p','r','b','q'];
+  for(let i=0;i<k;i++){
+    const t=ts[Math.floor(Math.random()*ts.length)];
+    for(let tr=0;tr<60;tr++){
+      const x=Math.floor(Math.random()*N),y=Math.floor(Math.random()*4);
+      if(enemyAt(x,y)||(G.p.x===x&&G.p.y===y))continue;
+      const e={t:t,x:x,y:y,dx:x,dy:y-1.5,a:0};
+      enemies.push(e);
+      if(attackCells(e).some(([ax,ay])=>ax===G.p.x&&ay===G.p.y)){enemies.pop();continue}
+      break;
+    }
+  }
+}
+const _spawn=spawnWave;
+spawnWave=function(){
+  if(MODE==='level'&&LV){
+    const sw=G.wave;
+    G.wave=lvDiff(LV.n,sw);
+    _spawn();
+    G.wave=sw;
+    const ex=Math.min(6,Math.floor(LV.n/12));
+    if(ex>0)spawnExtra(ex);
+  }else{_spawn()}
+};
+const _showUp=showUpgrades;
+showUpgrades=function(){
+  if(MODE==='level'&&LV&&G.wave>=LV.waves){levelWin();return}
+  _showUp();
+};
+const _gameOver=gameOver;
+gameOver=function(){
+  if(MODE==='level'&&LV){levelLose();return}
+  _gameOver();
+  setTimeout(()=>{
+    if(!$('again')||$('toMenu'))return;
+    const b=document.createElement('button');
+    b.className='btn alt';b.id='toMenu';b.textContent='В меню';
+    b.onclick=()=>showMenu();
+    card.appendChild(b);
+  },900);
+};
+const _hud=updateHUD;
+updateHUD=function(){
+  _hud();
+  const lab=document.querySelector('#top .stat small');
+  if(MODE==='level'&&LV){lab.textContent='Ур.'+LV.n;$('vWave').textContent=G.wave+'/'+LV.waves}
+  else{lab.textContent='Волна'}
+};
+function levelWin(){
+  G.over=true;G.busy=true;SFX.level();
+  const n=LV.n,st=G.hp>=G.maxhp?3:(G.hp>=2?2:1);
+  PR.stars[n]=Math.max(PR.stars[n]||0,st);
+  if(st>=2&&PR.max<n+1&&n<9999)PR.max=n+1;
+  savePR();
+  setTimeout(()=>{
+    card.innerHTML='<h1>Уровень '+n+' пройден!</h1><div class="big">'+'★'.repeat(st)+'☆'.repeat(3-st)+'</div><div class="sub">Очки: '+G.score+' · Макс. комбо x'+G.maxCombo+'<br>'+(st>=2?'Открыто уровней: '+PR.max:'Нужно минимум 2 ★, чтобы открыть следующий уровень')+'</div>';
+    if(st>=2&&n<9999)addBtn('Следующий уровень',()=>startLevel(n+1));else addBtn('Повторить',()=>startLevel(n));
+    addBtn('Карта уровней',()=>showMap(pageOf(Math.min(n+1,9999))),true);
+    ov.classList.add('on');
+  },450);
+}
+function levelLose(){
+  G.over=true;G.busy=true;SFX.over();shake=20;
+  setTimeout(()=>{
+    card.innerHTML='<h2>Уровень '+LV.n+' провален</h2><div class="sub">Волна '+G.wave+' из '+LV.waves+' · Очки '+G.score+'</div>';
+    addBtn('Повторить',()=>startLevel(LV.n));
+    addBtn('Карта уровней',()=>showMap(pageOf(LV.n)),true);
+    ov.classList.add('on');
+  },700);
+}
+function startLevel(n){
+  if(n<1||n>9999||n>PR.max)return;
+  MODE='level';LV={n:n,waves:lvWaves(n)};
+  newGame();resize();updateHUD();
+}
+function startEndless(){
+  MODE='endless';LV=null;
+  newGame();resize();updateHUD();
+}
+
+const stl=document.createElement('style');
+stl.textContent='.card{max-height:92dvh;overflow:auto}'
++'.lvgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0}'
++'.lv{aspect-ratio:1;border-radius:12px;border:1px solid #32327a;background:#7c4dff1c;color:#e8f6ff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:16px;cursor:pointer;padding:0}'
++'.lv small{font-size:9px;color:#ffd54a}'
++'.lv.lock{opacity:.35;border-color:#23234a}'
++'.lv.cur{border-color:#00e5ff;box-shadow:0 0 12px #00e5ff88}'
++'.lv.boss{border-color:#ff4d7d}'
++'.lvnav{display:flex;gap:8px}'
++'.lvnav button{flex:1;padding:12px;border-radius:10px;border:1px solid #32327a;background:#111126;color:#00e5ff;font-size:18px}';
+document.head.appendChild(stl);
+function showMenu(){
+  ov.classList.add('on');
+  const can=G&&!G.over&&!G.paused&&G.moves>0;
+  card.innerHTML='<h1>♞ Knight Survivor</h1><div class="sub">Рекорд: '+best.score+' · Лучшая волна: '+best.wave+'<br>Открыто уровней: '+PR.max+' из 9999</div>';
+  if(can)addBtn('Продолжить',()=>ov.classList.remove('on'));
+  addBtn('Уровни',()=>showMap(pageOf(PR.max)));
+  addBtn('Бесконечный режим',startEndless,true);
+}
+function showMap(p){
+  const maxP=Math.floor(9998/25);
+  p=Math.max(0,Math.min(maxP,p));
+  let h='<h1>Уровни</h1><div class="sub">Страница '+(p+1)+' из '+(maxP+1)+' · Открыто: '+PR.max+'</div><div class="lvgrid">';
+  for(let i=1;i<=25;i++){
+    const n=p*25+i;
+    if(n>9999)break;
+    const open=n<=PR.max,s=PR.stars[n]||0;
+    h+='<button class="lv'+(open?'':' lock')+(n===PR.max?' cur':'')+(n%10===0?' boss':'')+'" data-n="'+n+'">'
+      +(open?'<b>'+n+'</b><small>'+'★'.repeat(s)+'☆'.repeat(3-s)+'</small>':'🔒')+'</button>';
+  }
+  h+='</div>';
+  card.innerHTML=h;
+  card.querySelectorAll('.lv').forEach(b=>{
+    b.onclick=()=>{
+      const n=+b.dataset.n;
+      initAudio();
+      if(n<=PR.max)startLevel(n);
+      else toast('Сначала пройди уровень '+PR.max+' минимум на 2 ★');
+    };
+  });
+  const nav=document.createElement('div');
+  nav.className='lvnav';
+  [['‹',()=>showMap(p-1)],['●',()=>showMap(pageOf(PR.max))],['›',()=>showMap(p+1)]].forEach(([t,f])=>{
+    const b=document.createElement('button');
+    b.textContent=t;b.onclick=()=>{initAudio();f()};
+    nav.appendChild(b);
+  });
+  card.appendChild(nav);
+  addBtn('Меню',showMenu,true);
+}
+const mb=document.createElement('button');
+mb.className='btn alt';mb.textContent='☰ Меню';
+mb.style.cssText='margin:0 0 8px;padding:8px;font-size:14px';
+mb.onclick=()=>{if(G.paused||G.over)return;showMenu()};
+$('app').appendChild(mb);
+showMenu();
+}catch(err){console.error('levels patch',err)}
+
 })();
 </script>
 </body>
